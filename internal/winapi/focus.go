@@ -30,14 +30,20 @@ type guiThreadInfo struct {
 //
 // threadID 传 0 表示当前前台线程。
 func FocusedWindow(threadID uint32) uintptr {
+	info, ok := threadGUIInfo(threadID)
+	if !ok {
+		return 0
+	}
+	return info.hwndFocus
+}
+
+// threadGUIInfo 取指定线程的 GUI 状态。threadID 传 0 表示当前前台线程。
+func threadGUIInfo(threadID uint32) (guiThreadInfo, bool) {
 	info := guiThreadInfo{cbSize: uint32(unsafe.Sizeof(guiThreadInfo{}))}
 	ret, _, _ := procGetGUIThreadInfo.Call(
 		uintptr(threadID), uintptr(unsafe.Pointer(&info)),
 	)
-	if ret == 0 {
-		return 0
-	}
-	return info.hwndFocus
+	return info, ret != 0
 }
 
 // SetFocusCrossThread 把键盘焦点设到 hwnd 上,即使它属于别的线程。
@@ -86,6 +92,7 @@ type FocusTarget struct {
 	Window uintptr // 前台顶层窗口
 	Thread uint32  // 该窗口所属线程
 	Focus  uintptr // 该线程内持有焦点的控件,可能为 0
+	Caret  uintptr // 持有光标的窗口,可能为 0(自绘界面的程序没有真正的光标窗口)
 }
 
 // CaptureFocusTarget 记录当前前台窗口及其内部的焦点控件。
@@ -97,11 +104,12 @@ func CaptureFocusTarget() FocusTarget {
 		return FocusTarget{}
 	}
 	threadID, _ := WindowThreadProcessID(hwnd)
-	return FocusTarget{
-		Window: hwnd,
-		Thread: threadID,
-		Focus:  FocusedWindow(threadID),
+	t := FocusTarget{Window: hwnd, Thread: threadID}
+	if info, ok := threadGUIInfo(threadID); ok {
+		t.Focus = info.hwndFocus
+		t.Caret = info.hwndCaret
 	}
+	return t
 }
 
 // Restore 把焦点还给当初记录的目标窗口与控件。

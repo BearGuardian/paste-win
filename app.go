@@ -267,20 +267,22 @@ func (a *App) TogglePanel() {
 	a.ShowPanel()
 }
 
-// ShowPanel 在鼠标所在显示器底部弹出面板。
+// ShowPanel 在用户正在操作的那块显示器底部弹出面板。
 func (a *App) ShowPanel() {
+	// 必须在面板获得焦点之前记录,否则拿到的就是 PasteWin 自己
+	target := winapi.CaptureFocusTarget()
+
 	a.mu.Lock()
 	if a.panelShown {
 		a.mu.Unlock()
 		return
 	}
-	// 必须在面板获得焦点之前记录,否则拿到的就是 PasteWin 自己
-	a.prevTarget = winapi.CaptureFocusTarget()
+	a.prevTarget = target
 	a.panelShown = true
 	height := a.settings.PanelHeight
 	a.mu.Unlock()
 
-	mon, err := winapi.MonitorAtCursor()
+	mon, err := winapi.MonitorForTarget(target)
 	if err != nil {
 		log.Printf("获取显示器工作区失败,回退到主屏: %v", err)
 	}
@@ -298,9 +300,10 @@ func (a *App) ShowPanel() {
 		// 这里显式抢一次焦点,否则面板看得见却没法用键盘操作。
 		a.focusPanel()
 
-		log.Printf("面板已弹出(目标窗口 %d(%s) 控件 %d(%s) 当前前台 %d)",
+		log.Printf("面板已弹出(目标窗口 %d(%s) 控件 %d(%s) 光标 %d(%s) 当前前台 %d)",
 			a.prevTarget.Window, winapi.ClassName(a.prevTarget.Window),
 			a.prevTarget.Focus, winapi.ClassName(a.prevTarget.Focus),
+			a.prevTarget.Caret, winapi.ClassName(a.prevTarget.Caret),
 			winapi.GetForegroundWindow())
 	}
 }

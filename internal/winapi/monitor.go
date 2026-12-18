@@ -2,6 +2,7 @@ package winapi
 
 import (
 	"fmt"
+	"log"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -111,6 +112,37 @@ func MonitorOfWindow(hwnd uintptr) (Monitor, error) {
 		return Monitor{}, fmt.Errorf("GetMonitorInfoW 失败: %w", callErr)
 	}
 	return describe(hMon, mi.rcWork), nil
+}
+
+// MonitorForTarget 返回"用户此刻正在操作的地方"所在显示器。
+//
+// 优先级:**光标窗口 → 焦点控件 → 前台窗口 → 鼠标**。
+//
+// 为什么不能只看鼠标:用热键唤出面板时,人往往在 A 屏的输入框里打字,
+// 鼠标却停在 B 屏上 —— 按鼠标位置选屏就会把面板弹到没人看的那块屏。
+// 前三级都是"焦点在哪",鼠标只在连前台窗口都拿不到时兜底。
+//
+// 用窗口而不是坐标:窗口自身就带着它在哪块屏上,不需要任何客户区→屏幕
+// 的坐标换算,也就绕开了混合 DPI 下"这个坐标到底是谁的坐标系"的坑。
+func MonitorForTarget(t FocusTarget) (Monitor, error) {
+	for _, c := range []struct {
+		name string
+		hwnd uintptr
+	}{
+		{"光标窗口", t.Caret},
+		{"焦点控件", t.Focus},
+		{"前台窗口", t.Window},
+	} {
+		if c.hwnd == 0 || !IsWindow(c.hwnd) {
+			continue
+		}
+		if mon, err := MonitorOfWindow(c.hwnd); err == nil {
+			log.Printf("面板定位依据: %s %d", c.name, c.hwnd)
+			return mon, nil
+		}
+	}
+	log.Printf("面板定位依据: 鼠标(没有可用的目标窗口)")
+	return MonitorAtCursor()
 }
 
 // describe 组装 Monitor,并补上显示器的有效 DPI。
