@@ -27,6 +27,7 @@ Windows 版 [Paste](https://pasteapp.io) 剪贴板管理器。按 `Ctrl+Shift+V`
 | 按键 | 动作 |
 |---|---|
 | `←` `→` | 浏览 |
+| `Home` `End` | 跳到第一项 / 最后一项 |
 | `Enter` | 回贴到唤起前的窗口 |
 | `Shift+Enter` | 以纯文本回贴(去掉格式) |
 | `Ctrl+1`…`9` | 快速回贴第 N 条 |

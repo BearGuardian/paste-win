@@ -19,3 +19,6 @@ keytarget_result.txt
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# CodeGraph: 显式纳入默认被跳过的前端构建文件；它们目前是唯一的前端源码
+!frontend/dist/

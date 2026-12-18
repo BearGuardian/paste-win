@@ -498,11 +498,12 @@
    *
    * 搜索框在面板弹出时会自动获得焦点(这是刻意的:弹出即可直接输入搜索)。
    * 但如果把方向键让给输入框,左右浏览就永远不会生效 ——
-   * 而它恰恰是这个面板最核心的操作。同理 Enter 必须是"粘贴"而不是换行。
+   * 而它恰恰是这个面板最核心的操作。Home/End 同理,始终用于跳到首尾卡片;
+   * Enter 必须是"粘贴"而不是换行。
    * 普通字符仍照常输入到搜索框。
    */
   const PANEL_KEYS = new Set([
-    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'Escape',
+    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', 'Escape',
   ]);
 
   function onKeyDown(e) {
